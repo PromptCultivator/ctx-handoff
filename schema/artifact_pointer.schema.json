@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "artifact_pointer.schema.json",
+  "title": "ArtifactPointer",
+  "description": "Claim-check pointer replacing oversized payloads in compacted context snapshots.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["uri", "sha256", "byte_size"],
+  "properties": {
+    "uri": {
+      "type": "string",
+      "pattern": "^artifact://sha256/[0-9a-f]{64}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "byte_size": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "media_type": {
+      "type": "string",
+      "default": "application/json"
+    },
+    "schema_hint": {
+      "type": "string",
+      "default": ""
+    },
+    "preview": {
+      "type": "string",
+      "default": ""
+    },
+    "origin_path": {
+      "type": "string",
+      "default": "$"
+    },
+    "created_by": {
+      "type": "string",
+      "default": ""
+    }
+  }
+}

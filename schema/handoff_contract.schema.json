@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "handoff_contract.schema.json",
+  "title": "HandoffContract",
+  "description": "Typed output schema and commutative channel reducers enforced on merge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_id", "output_schema"],
+  "properties": {
+    "contract_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "default": "1.0.0"
+    },
+    "output_schema": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "channel_reducers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["append_unique", "sum_num", "max_val", "min_val", "lww_timestamp"]
+      },
+      "default": {}
+    },
+    "allowed_write_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "strip_undeclared_keys": {
+      "type": "boolean",
+      "default": false
+    },
+    "post_merge_schema": {
+      "anyOf": [
+        { "type": "object", "additionalProperties": true },
+        { "type": "null" }
+      ],
+      "default": null
+    }
+  }
+}

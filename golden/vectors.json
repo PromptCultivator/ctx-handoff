@@ -1,0 +1,635 @@
+{
+  "schema_version": "1.0.0",
+  "generator": "scripts/gen_golden_independent.mjs",
+  "counts": {
+    "canonical": 25,
+    "commit_id": 10,
+    "artifact": 5,
+    "three_way_merge": 10,
+    "total": 50
+  },
+  "canonical": [
+    {
+      "id": "C01",
+      "description": "null literal",
+      "input_raw_json": "null",
+      "expected_canonical": "null",
+      "expected_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "id": "C02",
+      "description": "boolean true",
+      "input_raw_json": "true",
+      "expected_canonical": "true",
+      "expected_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "id": "C03",
+      "description": "boolean false",
+      "input_raw_json": "false",
+      "expected_canonical": "false",
+      "expected_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    {
+      "id": "C04",
+      "description": "negative integer",
+      "input_raw_json": "-9007199254740991",
+      "expected_canonical": "-9007199254740991",
+      "expected_sha256": "4c933a456bb8f2e9894b2d0b26480439cd72d52fb8a27cbf8fd7f323f22c7815"
+    },
+    {
+      "id": "C05",
+      "description": "positive zero and negative zero",
+      "input_raw_json": "{\"neg\":-0.0,\"pos\":0.0}",
+      "expected_canonical": "{\"neg\":0,\"pos\":0}",
+      "expected_sha256": "41c4d2f7d479d842658161f7f9da33201b9541d15d0e9f9ad50141d0d5ba72cb"
+    },
+    {
+      "id": "C06",
+      "description": "bare negative zero",
+      "input_raw_json": "-0.0",
+      "expected_canonical": "0",
+      "expected_sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "id": "C07",
+      "description": "integer-valued float 1.0",
+      "input_raw_json": "1.0",
+      "expected_canonical": "1",
+      "expected_sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+    },
+    {
+      "id": "C08",
+      "description": "small decimal boundary 1e-6",
+      "input_raw_json": "1e-6",
+      "expected_canonical": "0.000001",
+      "expected_sha256": "159fb29a827ad04b260aa6c8ab6d8637f8f2b38af5c4f3cb49d6a21205e040f8"
+    },
+    {
+      "id": "C09",
+      "description": "exponential lower boundary 1e-7",
+      "input_raw_json": "1e-7",
+      "expected_canonical": "1e-7",
+      "expected_sha256": "5b33e02f2c5103a05d32f6ba9cb058294452bfbf393967f68bb30c1bdcbbab22"
+    },
+    {
+      "id": "C10",
+      "description": "large decimal boundary 1e20",
+      "input_raw_json": "1e20",
+      "expected_canonical": "100000000000000000000",
+      "expected_sha256": "c344e9487bfbd5c4e03c9fb90d62a5dde5e00b54d55c46e9f4a803aea162b80c"
+    },
+    {
+      "id": "C11",
+      "description": "exponential upper boundary 1e21",
+      "input_raw_json": "1e21",
+      "expected_canonical": "1e+21",
+      "expected_sha256": "241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c"
+    },
+    {
+      "id": "C12",
+      "description": "IEEE-754 pi and subnormal 5e-324",
+      "input_raw_json": "[3.141592653589793,5e-324,1.7976931348623157e308]",
+      "expected_canonical": "[3.141592653589793,5e-324,1.7976931348623157e+308]",
+      "expected_sha256": "903d6260fbf7ed35267a359500bf9130a8f6842fd05e23bdb78b3f3e7eb0ab32"
+    },
+    {
+      "id": "C13",
+      "description": "string escaping control chars",
+      "input_raw_json": "\"a\\\"b\\\\c\\b\\f\\n\\r\\t\\u0000\\u001f\"",
+      "expected_canonical": "\"a\\\"b\\\\c\\b\\f\\n\\r\\t\\u0000\\u001f\"",
+      "expected_sha256": "8b7885ed40f69b968f8b2300d037f707d9aaee865b6b8de4ea9fe754711a766d"
+    },
+    {
+      "id": "C14",
+      "description": "forward slash unescaped",
+      "input_raw_json": "\"artifact://sha256/abc/123\"",
+      "expected_canonical": "\"artifact://sha256/abc/123\"",
+      "expected_sha256": "0f0f8c6495c45577788c57d4ce69a31a08c9d7209506df683541fc3755775892"
+    },
+    {
+      "id": "C15",
+      "description": "NFC vs NFD preserved",
+      "input_raw_json": "{\"nfc\":\"café\",\"nfd\":\"café\"}",
+      "expected_canonical": "{\"nfc\":\"café\",\"nfd\":\"café\"}",
+      "expected_sha256": "cc673dfe566ccf77bd1d7472865fdbd6e97e0f0b1976615dbc4af1a4037cabfc"
+    },
+    {
+      "id": "C16",
+      "description": "UTF-16BE key sort BMP vs astral emoji",
+      "input_raw_json": "{\"￿\":1,\"😀\":2,\"\":3,\"z\":4}",
+      "expected_canonical": "{\"z\":4,\"😀\":2,\"\":3,\"￿\":1}",
+      "expected_sha256": "383b49e6be755ff89388a82f6cbfd0e1ca10cbc1cedb0e0f8e926251798ec0ab"
+    },
+    {
+      "id": "C17",
+      "description": "key permutation A",
+      "input_raw_json": "{\"z\":1,\"a\":{\"d\":4,\"b\":2},\"m\":[true,false,null]}",
+      "expected_canonical": "{\"a\":{\"b\":2,\"d\":4},\"m\":[true,false,null],\"z\":1}",
+      "expected_sha256": "d41e9c42066b26b5f8e48bbf50ae0279b19f769f9fb45bd7bba3a32c877a8c57"
+    },
+    {
+      "id": "C18",
+      "description": "key permutation B (same digest as C17)",
+      "input_raw_json": "{\"m\":[true,false,null],\"a\":{\"b\":2,\"d\":4},\"z\":1}",
+      "expected_canonical": "{\"a\":{\"b\":2,\"d\":4},\"m\":[true,false,null],\"z\":1}",
+      "expected_sha256": "d41e9c42066b26b5f8e48bbf50ae0279b19f769f9fb45bd7bba3a32c877a8c57"
+    },
+    {
+      "id": "C19",
+      "description": "empty object and empty array",
+      "input_raw_json": "{\"arr\":[],\"obj\":{},\"empty\":\"\"}",
+      "expected_canonical": "{\"arr\":[],\"empty\":\"\",\"obj\":{}}",
+      "expected_sha256": "3cc814b587d11b7b7efc289d9f7094bed9191ff31e800253442e6a09bed86355"
+    },
+    {
+      "id": "C20",
+      "description": "CJK multilingual text",
+      "input_raw_json": "{\"zh\":\"交易审计\",\"ja\":\"顧客承認\",\"ko\":\"검증완료\"}",
+      "expected_canonical": "{\"ja\":\"顧客承認\",\"ko\":\"검증완료\",\"zh\":\"交易审计\"}",
+      "expected_sha256": "001b7ce3fb1e83d92ca72d4001831d8502aa456a423ae868dac151be182089ab"
+    },
+    {
+      "id": "C21",
+      "description": "deeply nested mixed array",
+      "input_raw_json": "[1,{\"b\":[2,{\"c\":-0.0,\"d\":0.10000000000000001}]},[]]",
+      "expected_canonical": "[1,{\"b\":[2,{\"c\":0,\"d\":0.1}]},[]]",
+      "expected_sha256": "fa9b76b927708c1d821ed573713cfbc51a5927af99c7c358d9fda061234df243"
+    },
+    {
+      "id": "C22",
+      "description": "float precision 0.1 + 0.2",
+      "input_raw_json": "0.30000000000000004",
+      "expected_canonical": "0.30000000000000004",
+      "expected_sha256": "06bad31060c1212ae832de4c031f7b31e3b48aed57858294478cb19450cf34ca"
+    },
+    {
+      "id": "C23",
+      "description": "negative exponential float",
+      "input_raw_json": "-1.2345678901234567e-12",
+      "expected_canonical": "-1.2345678901234567e-12",
+      "expected_sha256": "89ff3f3a0b518b6d3804524d1d02c734a98cce685e23f5982f110762ce475a4d"
+    },
+    {
+      "id": "C24",
+      "description": "numeric string keys lexicographical UTF-16",
+      "input_raw_json": "{\"10\":1,\"2\":2,\"1\":3,\"\":0}",
+      "expected_canonical": "{\"\":0,\"1\":3,\"10\":1,\"2\":2}",
+      "expected_sha256": "2a3b928e5646f2ce3e6fe969b0cf9a3aa2c7674886ad857074c894b63892d7fb"
+    },
+    {
+      "id": "C25",
+      "description": "realistic handoff state tree",
+      "input_raw_json": "{\"customer\":{\"id\":\"cust-42\",\"ssn\":\"<PII:SSN:39bad3e5>\"},\"issue\":\"Double charge on Oct 12\",\"flags\":[\"triage\",\"billing\"],\"risk_score\":15}",
+      "expected_canonical": "{\"customer\":{\"id\":\"cust-42\",\"ssn\":\"<PII:SSN:39bad3e5>\"},\"flags\":[\"triage\",\"billing\"],\"issue\":\"Double charge on Oct 12\",\"risk_score\":15}",
+      "expected_sha256": "ffaf4dac2ae9be2dd6eb5f5807d38577bfadec05e66f7a668dc18beee6aca352"
+    }
+  ],
+  "commit_id": [
+    {
+      "id": "K01",
+      "description": "genesis commit with zero parents",
+      "state_tree": {
+        "init": true,
+        "step": 0
+      },
+      "parents": [],
+      "expected_canonical_preimage": "{\"parents\":[],\"state_tree\":{\"init\":true,\"step\":0}}",
+      "expected_commit_id": "87e2bcadca1a36564eccfb51e9fb13fe2da43d1018e12d633320a678aa113b20"
+    },
+    {
+      "id": "K02",
+      "description": "single parent commit",
+      "state_tree": {
+        "customer": {
+          "id": "c1"
+        },
+        "status": "open"
+      },
+      "parents": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expected_canonical_preimage": "{\"parents\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"],\"state_tree\":{\"customer\":{\"id\":\"c1\"},\"status\":\"open\"}}",
+      "expected_commit_id": "9e7474602e676029216695decf0e99887928c58cc6e28b090454630087bef474"
+    },
+    {
+      "id": "K03",
+      "description": "two unsorted parents (b before a)",
+      "state_tree": {
+        "merged": true,
+        "score": 7
+      },
+      "parents": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expected_canonical_preimage": "{\"parents\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"],\"state_tree\":{\"merged\":true,\"score\":7}}",
+      "expected_commit_id": "bdff7e2b3c2689e7e19daea585dd6bfd748fda9c3f1b470e2006e0859187ec33"
+    },
+    {
+      "id": "K04",
+      "description": "two sorted parents (same ID as K03)",
+      "state_tree": {
+        "score": 7,
+        "merged": true
+      },
+      "parents": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "expected_canonical_preimage": "{\"parents\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"],\"state_tree\":{\"merged\":true,\"score\":7}}",
+      "expected_commit_id": "bdff7e2b3c2689e7e19daea585dd6bfd748fda9c3f1b470e2006e0859187ec33"
+    },
+    {
+      "id": "K05",
+      "description": "three unsorted parents",
+      "state_tree": {
+        "sections": {
+          "sec": "ok",
+          "perf": "ok"
+        }
+      },
+      "parents": [
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "expected_canonical_preimage": "{\"parents\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"state_tree\":{\"sections\":{\"perf\":\"ok\",\"sec\":\"ok\"}}}",
+      "expected_commit_id": "c88617a56533aac6a4fbfb88cff31143af8ca0f5f13b0950e388e41b7f2274b3"
+    },
+    {
+      "id": "K06",
+      "description": "nested array of objects",
+      "state_tree": {
+        "orders": [
+          {
+            "id": 2,
+            "amt": 10.5
+          },
+          {
+            "id": 1,
+            "amt": 0
+          }
+        ]
+      },
+      "parents": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expected_canonical_preimage": "{\"parents\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"],\"state_tree\":{\"orders\":[{\"amt\":10.5,\"id\":2},{\"amt\":0,\"id\":1}]}}",
+      "expected_commit_id": "aec2c9df99924fd846c7363ca4637f49e944899511baea54b1070a6f24980745"
+    },
+    {
+      "id": "K07",
+      "description": "Unicode UTF-16BE keys in commit",
+      "state_tree": {
+        "￿": "bmp",
+        "😀": "emoji"
+      },
+      "parents": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "expected_canonical_preimage": "{\"parents\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"],\"state_tree\":{\"😀\":\"emoji\",\"￿\":\"bmp\"}}",
+      "expected_commit_id": "25408cc51574ed9968d246b8d1bec807256af2cec88c83183ac0676eaf698c3c"
+    },
+    {
+      "id": "K08",
+      "description": "empty state tree with parent",
+      "state_tree": {},
+      "parents": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expected_canonical_preimage": "{\"parents\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"],\"state_tree\":{}}",
+      "expected_commit_id": "3cc918fb7390c5161acddb249dac70493a72bd21d650473d8cdeb3963286dd85"
+    },
+    {
+      "id": "K09",
+      "description": "artifact pointer embedded in commit",
+      "state_tree": {
+        "log_ref": {
+          "uri": "artifact://sha256/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "byte_size": 122880
+        }
+      },
+      "parents": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expected_canonical_preimage": "{\"parents\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"],\"state_tree\":{\"log_ref\":{\"byte_size\":122880,\"sha256\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"uri\":\"artifact://sha256/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"}}}",
+      "expected_commit_id": "9d944e9122785c59174b06dfe0a5c1a068bc93a585a4e6816670d8f626b20ed0"
+    },
+    {
+      "id": "K10",
+      "description": "rollback target state commit",
+      "state_tree": {
+        "pricing_tier": "standard",
+        "discount": 0
+      },
+      "parents": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "expected_canonical_preimage": "{\"parents\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"state_tree\":{\"discount\":0,\"pricing_tier\":\"standard\"}}",
+      "expected_commit_id": "18cdf01b068f940baea3016a43dcfd438f638a4f97b5e95c40d1d2236ab507fb"
+    }
+  ],
+  "artifact": [
+    {
+      "id": "A01",
+      "description": "empty payload",
+      "payload_utf8": "",
+      "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_byte_size": 0,
+      "expected_uri": "artifact://sha256/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "A02",
+      "description": "small JSON artifact",
+      "payload_utf8": "{\"rows\":[{\"id\":1,\"status\":\"ok\"}]}",
+      "expected_sha256": "fc93aa77466b94fe20855534e0826d9409b40d7a8f5bda30ca2e89fb03e5a617",
+      "expected_byte_size": 33,
+      "expected_uri": "artifact://sha256/fc93aa77466b94fe20855534e0826d9409b40d7a8f5bda30ca2e89fb03e5a617"
+    },
+    {
+      "id": "A03",
+      "description": "multiline tool traceback",
+      "payload_utf8": "Traceback (most recent call last):\n  File \"app.py\", line 12\nValueError: bad",
+      "expected_sha256": "123a973e34e3411a2dc128cdc16043efabdb83011cd282796ab65ee92b00f024",
+      "expected_byte_size": 75,
+      "expected_uri": "artifact://sha256/123a973e34e3411a2dc128cdc16043efabdb83011cd282796ab65ee92b00f024"
+    },
+    {
+      "id": "A04",
+      "description": "UTF-8 CJK + emoji artifact",
+      "payload_utf8": "审计日志: ✅ 顧客確認 완료",
+      "expected_sha256": "db7a61a098c07d829126b33e4fe4e9934280599c303c32cd9d72f46394765e6a",
+      "expected_byte_size": 37,
+      "expected_uri": "artifact://sha256/db7a61a098c07d829126b33e4fe4e9934280599c303c32cd9d72f46394765e6a"
+    },
+    {
+      "id": "A05",
+      "description": "repeated 4KB structured payload",
+      "payload_utf8": "{\"data\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "expected_sha256": "e4f1c1f458db85481b56ec851459a99b7e6ac5fb3341811631f9ffecc550ecb5",
+      "expected_byte_size": 4107,
+      "expected_uri": "artifact://sha256/e4f1c1f458db85481b56ec851459a99b7e6ac5fb3341811631f9ffecc550ecb5"
+    }
+  ],
+  "three_way_merge": [
+    {
+      "id": "M01",
+      "description": "disjoint key updates",
+      "base": {
+        "a": 1,
+        "b": 2
+      },
+      "main": {
+        "a": 10,
+        "b": 2
+      },
+      "worker": {
+        "a": 1,
+        "b": 20
+      },
+      "reducers": {},
+      "expected_merged": {
+        "a": 10,
+        "b": 20
+      },
+      "expected_conflicts": [],
+      "expected_merged_sha256": "cdf01fe59550038f2c5a1581804fdb2fd4055700937dec294edeea65f409d53b"
+    },
+    {
+      "id": "M02",
+      "description": "convergent identical edit",
+      "base": {
+        "status": "PENDING"
+      },
+      "main": {
+        "status": "APPROVED"
+      },
+      "worker": {
+        "status": "APPROVED"
+      },
+      "reducers": {},
+      "expected_merged": {
+        "status": "APPROVED"
+      },
+      "expected_conflicts": [],
+      "expected_merged_sha256": "ddbf51e4d0616a0b8b61d918898dc040a84064653dfa9a37d7ffcadc3ef1aa10"
+    },
+    {
+      "id": "M03",
+      "description": "worker-only deletion",
+      "base": {
+        "keep": 1,
+        "drop": 2
+      },
+      "main": {
+        "keep": 1,
+        "drop": 2
+      },
+      "worker": {
+        "keep": 1
+      },
+      "reducers": {},
+      "expected_merged": {
+        "keep": 1
+      },
+      "expected_conflicts": [],
+      "expected_merged_sha256": "6675aa53127d6ad68fb4f47a8eeced07aebe9552f14b8d4795ca44de47eb56cd"
+    },
+    {
+      "id": "M04",
+      "description": "disjoint nested subtree merge",
+      "base": {
+        "sections": {
+          "sec": "old",
+          "perf": "old"
+        }
+      },
+      "main": {
+        "sections": {
+          "sec": "pass",
+          "perf": "old"
+        }
+      },
+      "worker": {
+        "sections": {
+          "sec": "old",
+          "perf": "fast"
+        }
+      },
+      "reducers": {},
+      "expected_merged": {
+        "sections": {
+          "sec": "pass",
+          "perf": "fast"
+        }
+      },
+      "expected_conflicts": [],
+      "expected_merged_sha256": "bbbfadcd94574547ef9d0941397f3c66a1efe2bd214605e682ebe75cd28bc2bc"
+    },
+    {
+      "id": "M05",
+      "description": "scalar write-write conflict leaves main unchanged",
+      "base": {
+        "refund_decision": "PENDING"
+      },
+      "main": {
+        "refund_decision": "APPROVE_FULL"
+      },
+      "worker": {
+        "refund_decision": "REJECT_FRAUD"
+      },
+      "reducers": {},
+      "expected_merged": {
+        "refund_decision": "APPROVE_FULL"
+      },
+      "expected_conflicts": [
+        {
+          "path": "$.refund_decision",
+          "base_val": "PENDING",
+          "main_val": "APPROVE_FULL",
+          "worker_val": "REJECT_FRAUD"
+        }
+      ],
+      "expected_merged_sha256": "1309d3a5ea7a2460f9d5cb7ea6221b8407023be2c8c3c3db152b268f608e6636"
+    },
+    {
+      "id": "M06",
+      "description": "delete-vs-modify conflict",
+      "base": {
+        "note": "initial"
+      },
+      "main": {},
+      "worker": {
+        "note": "revised"
+      },
+      "reducers": {},
+      "expected_merged": {},
+      "expected_conflicts": [
+        {
+          "path": "$.note",
+          "base_val": "initial",
+          "main_val": null,
+          "worker_val": "revised"
+        }
+      ],
+      "expected_merged_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "id": "M07",
+      "description": "append_unique list reducer",
+      "base": {
+        "flags": [
+          "initial"
+        ]
+      },
+      "main": {
+        "flags": [
+          "initial",
+          "billing"
+        ]
+      },
+      "worker": {
+        "flags": [
+          "initial",
+          "fraud",
+          "billing"
+        ]
+      },
+      "reducers": {
+        "$.flags": "append_unique"
+      },
+      "expected_merged": {
+        "flags": [
+          "initial",
+          "billing",
+          "fraud"
+        ]
+      },
+      "expected_conflicts": [],
+      "expected_merged_sha256": "a362b282768b690d25b26a53a312bec1e090e910f32abe2468842571d6bf5451"
+    },
+    {
+      "id": "M08",
+      "description": "sum_num delta reducer",
+      "base": {
+        "risk_score": 10
+      },
+      "main": {
+        "risk_score": 15
+      },
+      "worker": {
+        "risk_score": 17
+      },
+      "reducers": {
+        "$.risk_score": "sum_num"
+      },
+      "expected_merged": {
+        "risk_score": 22
+      },
+      "expected_conflicts": [],
+      "expected_merged_sha256": "88d0ac860e0b45a6c9e6a635562e7fd853894dfe112bbc545fcf08847e73bf0a"
+    },
+    {
+      "id": "M09",
+      "description": "max_val and min_val reducers",
+      "base": {
+        "max_sev": 2,
+        "min_lat": 50
+      },
+      "main": {
+        "max_sev": 4,
+        "min_lat": 30
+      },
+      "worker": {
+        "max_sev": 7,
+        "min_lat": 20
+      },
+      "reducers": {
+        "$.max_sev": "max_val",
+        "$.min_lat": "min_val"
+      },
+      "expected_merged": {
+        "max_sev": 7,
+        "min_lat": 20
+      },
+      "expected_conflicts": [],
+      "expected_merged_sha256": "00c438209d87c05f0208d9c7648b7ed7cba9871f3249d74a65318a50d96e9ee6"
+    },
+    {
+      "id": "M10",
+      "description": "lww_timestamp reducer",
+      "base": {
+        "decision": {
+          "ts": 100,
+          "val": "init"
+        }
+      },
+      "main": {
+        "decision": {
+          "ts": 200,
+          "val": "main"
+        }
+      },
+      "worker": {
+        "decision": {
+          "ts": 250,
+          "val": "worker"
+        }
+      },
+      "reducers": {
+        "$.decision": "lww_timestamp"
+      },
+      "expected_merged": {
+        "decision": {
+          "ts": 250,
+          "val": "worker"
+        }
+      },
+      "expected_conflicts": [],
+      "expected_merged_sha256": "def51896104f10156c94c53bab6bdaa37d6f80680fceb1e47db767a3b5a863f7"
+    }
+  ]
+}

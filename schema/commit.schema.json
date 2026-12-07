@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "commit.schema.json",
+  "title": "Commit",
+  "description": "Immutable content-addressed MVCC context snapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "commit_id",
+    "parents",
+    "state_tree",
+    "author_agent",
+    "source_branch",
+    "timestamp_ns"
+  ],
+  "properties": {
+    "commit_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "parents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "state_tree": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "subtree_hashes": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "default": {}
+    },
+    "author_agent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_branch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_commit": {
+      "anyOf": [
+        { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "timestamp_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reason": {
+      "type": "string",
+      "default": ""
+    },
+    "idempotency_key": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ],
+      "default": null
+    }
+  }
+}

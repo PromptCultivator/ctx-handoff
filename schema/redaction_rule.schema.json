@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redaction_rule.schema.json",
+  "title": "RedactionRule",
+  "description": "Field-level redaction or HMAC tokenization rule applied during ScopePolicy projection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["path"],
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "type": "string",
+      "enum": ["mask", "tokenize_hmac", "drop"],
+      "default": "mask"
+    },
+    "pii_type": {
+      "type": "string",
+      "minLength": 1,
+      "default": "GENERIC"
+    },
+    "mask_replacement": {
+      "type": "string",
+      "default": "***REDACTED***"
+    }
+  }
+}

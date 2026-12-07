@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "merge_proposal.schema.json",
+  "title": "MergeProposal",
+  "description": "Worker submission proposing updates to merge from a base commit into a target branch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source_branch", "base_commit", "author_agent", "updates"],
+  "properties": {
+    "source_branch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_branch": {
+      "type": "string",
+      "minLength": 1,
+      "default": "main"
+    },
+    "base_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "author_agent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "updates": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "deleted_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "contract": {
+      "anyOf": [
+        { "$ref": "handoff_contract.schema.json" },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "idempotency_key": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "resolution_parents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "default": []
+    },
+    "reason": {
+      "type": "string",
+      "default": ""
+    }
+  }
+}

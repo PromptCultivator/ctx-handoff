@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "branch_ref.schema.json",
+  "title": "BranchRef",
+  "description": "Named branch pointer tracking lineage, handoff depth, and delegation chain.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "commit_id", "created_at_ns", "updated_at_ns"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commit_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "parent_branch": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "base_commit": {
+      "anyOf": [
+        { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "owner_agent": {
+      "type": "string",
+      "minLength": 1,
+      "default": "system"
+    },
+    "handoff_depth": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+    },
+    "delegation_chain": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "created_at_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "updated_at_ns": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

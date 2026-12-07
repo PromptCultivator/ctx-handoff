@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scope_policy.schema.json",
+  "title": "ScopePolicy",
+  "description": "Declarative RBAC, PII redaction, token budget, and delegation guardrails for a handoff.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "minLength": 1,
+      "default": "default"
+    },
+    "allow_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "deny_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "pinned_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "required_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "field_priorities": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 },
+      "default": {}
+    },
+    "mask_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "tokenize_pii": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "redaction_rules": {
+      "type": "array",
+      "items": { "$ref": "redaction_rule.schema.json" },
+      "default": []
+    },
+    "enable_regex_pii_scan": {
+      "type": "boolean",
+      "default": true
+    },
+    "max_tokens": {
+      "anyOf": [
+        { "type": "integer", "minimum": 1 },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "artifact_threshold_bytes": {
+      "type": "integer",
+      "minimum": 64,
+      "default": 4096
+    },
+    "artifact_preview_bytes": {
+      "type": "integer",
+      "minimum": 16,
+      "default": 256
+    },
+    "allow_artifacts": {
+      "type": "boolean",
+      "default": true
+    },
+    "prune_superseded_retries": {
+      "type": "boolean",
+      "default": true
+    },
+    "keep_last_n_turns": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 2
+    },
+    "max_handoff_depth": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 8
+    },
+    "allow_cycles": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

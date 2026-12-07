@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scratch_event.schema.json",
+  "title": "ScratchEvent",
+  "description": "Branch-local working memory event isolated from other branches and main merges.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "branch",
+    "turn_index",
+    "agent_id",
+    "kind",
+    "payload",
+    "timestamp_ns"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "branch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "turn_index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["thought", "tool_call", "tool_result", "tool_error", "summary"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ok", "failed", "superseded"],
+      "default": "ok"
+    },
+    "tool_name": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "timestamp_ns": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

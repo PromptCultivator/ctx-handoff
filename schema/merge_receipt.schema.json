@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "merge_receipt.schema.json",
+  "title": "MergeReceipt",
+  "description": "Outcome of proposing a three-way merge into a target branch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "target_branch", "source_branch", "base_commit"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["MERGED", "CONFLICT", "REJECTED"]
+    },
+    "target_branch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_branch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "merged_commit_id": {
+      "anyOf": [
+        { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "parents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "default": []
+    },
+    "conflicts": {
+      "type": "array",
+      "items": { "$ref": "conflict_item.schema.json" },
+      "default": []
+    },
+    "error_code": {
+      "anyOf": [
+        { "$ref": "handoff_error_code.schema.json" },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "error_message": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "validation_errors": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "idempotency_key": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ],
+      "default": null
+    },
+    "replayed": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conflict_item.schema.json",
+  "title": "ConflictItem",
+  "description": "Structured conflict record emitted when concurrent writers mutate the same path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["path"],
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_val": {
+      "default": null
+    },
+    "main_val": {
+      "default": null
+    },
+    "worker_val": {
+      "default": null
+    },
+    "reason": {
+      "type": "string",
+      "default": "concurrent_scalar_mutation"
+    }
+  }
+}

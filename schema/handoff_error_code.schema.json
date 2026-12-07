@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "handoff_error_code.schema.json",
+  "title": "HandoffErrorCode",
+  "description": "Exhaustive error taxonomy for ctx-handoff transactional and policy failures.",
+  "type": "string",
+  "enum": [
+    "SCHEMA_VALIDATION_FAILED",
+    "SCOPE_ACCESS_DENIED",
+    "MERGE_CONFLICT",
+    "BUDGET_EXCEEDED",
+    "INVALID_BASE_COMMIT",
+    "ARTIFACT_INTEGRITY_ERROR",
+    "MAX_HANDOFF_DEPTH_EXCEEDED",
+    "DELEGATION_CYCLE_DETECTED",
+    "NON_CANONICAL_PAYLOAD",
+    "BRANCH_NOT_FOUND",
+    "COMMIT_NOT_FOUND",
+    "CAS_CONFLICT"
+  ]
+}
