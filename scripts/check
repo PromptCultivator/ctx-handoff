@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_ROOT"
+
+print_usage() {
+  cat <<'EOF'
+Usage: ./scripts/check [--full] [--mutants] [--bench] [--all] [--docker]
+       ./scripts/check --help
+
+Flags:
+  --full      Run Hypothesis MVCC state machine with 500 examples (default: 100).
+  --mutants   Run anti-vacuity mutation gate (expects 10/10 mutants killed).
+  --bench     Run the 100-ticket enterprise benchmark and update bench/RESULTS.md.
+  --all       Enable --full, --mutants, and --bench together.
+  --docker    Execute all gates inside the reproducible ctx-handoff-dev container.
+  -h, --help  Show this help message and exit.
+EOF
+}
+
+RUN_MUTANTS=0
+RUN_BENCH=0
+SPEC_EXAMPLES="${CTX_SPEC_EXAMPLES:-100}"
+
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help)
+      print_usage
+      exit 0
+      ;;
+    --docker)
+      export CTX_DEV_DOCKER=1
+      ;;
+    --mutants)
+      RUN_MUTANTS=1
+      ;;
+    --bench)
+      RUN_BENCH=1
+      ;;
+    --full)
+      SPEC_EXAMPLES=500
+      ;;
+    --all)
+      SPEC_EXAMPLES=500
+      RUN_MUTANTS=1
+      RUN_BENCH=1
+      ;;
+    *)
+      echo "Unknown flag: $arg" >&2
+      print_usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+now_monotonic() {
+  python3 -c 'import time; print(f"{time.monotonic():.6f}")'
+}
+
+elapsed_secs() {
+  python3 -c 'import sys; print(f"{float(sys.argv[2]) - float(sys.argv[1]):.2f}")' "$1" "$2"
+}
+
+run_gate() {
+  local gate_name="$1"
+  shift
+  local start_ts end_ts duration tmp_log status
+  tmp_log="$(mktemp "${TMPDIR:-/tmp}/ctx-check.XXXXXX")"
+  start_ts="$(now_monotonic)"
+  set +e
+  "$@" >"$tmp_log" 2>&1
+  status=$?
+  set -e
+  end_ts="$(now_monotonic)"
+  duration="$(elapsed_secs "$start_ts" "$end_ts")"
+
+  if [ "$status" -eq 0 ]; then
+    rm -f "$tmp_log"
+    printf "[PASS] %s (%ss)\n" "$gate_name" "$duration"
+    return 0
+  fi
+
+  printf "[FAIL] %s (%ss)\n" "$gate_name" "$duration" >&2
+  tail -n 120 "$tmp_log" >&2
+  rm -f "$tmp_log"
+  return "$status"
+}
+
+SUITE_START="$(now_monotonic)"
+
+# Phase 2: single-source schema codegen & independent Node golden vectors
+run_gate "codegen-drift" ./scripts/dev python scripts/gen_models.py --check
+run_gate "golden-drift" ./scripts/dev node scripts/gen_golden_independent.mjs --check
+
+# Static lint, formatting, and strict typing
+run_gate "ruff-lint" ./scripts/dev ruff check src tests spec conformance adapters bench spikes scripts
+run_gate "ruff-format" ./scripts/dev ruff format --check src tests spec conformance adapters bench spikes scripts
+run_gate "mypy-strict" ./scripts/dev mypy --strict src tests spec conformance adapters bench
+
+# Phase 3-5: Unit tests, Hypothesis MVCC verification, FMEA + Crash + E2E conformance
+run_gate "pytest-unit" ./scripts/dev pytest tests
+run_gate "pytest-spec" env CTX_SPEC_EXAMPLES="$SPEC_EXAMPLES" ./scripts/dev pytest spec
+run_gate "pytest-conformance" ./scripts/dev pytest conformance
+
+if [ "$RUN_MUTANTS" = "1" ]; then
+  run_gate "spec-mutants" ./scripts/dev ./scripts/spec-mutants
+fi
+
+if [ "$RUN_BENCH" = "1" ]; then
+  run_gate "bench-enterprise" ./scripts/dev python bench/run_enterprise_benchmark.py
+fi
+
+SUITE_END="$(now_monotonic)"
+TOTAL_DURATION="$(elapsed_secs "$SUITE_START" "$SUITE_END")"
+printf "[PASS] all gates (%ss)\n" "$TOTAL_DURATION"

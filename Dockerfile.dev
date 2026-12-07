@@ -1,0 +1,22 @@
+FROM python:3.12-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bash git curl ca-certificates nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+ENV CTX_IN_CONTAINER=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONHASHSEED=0 \
+    PYTHONPATH="/workspace/src:/workspace" \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /workspace
+
+COPY pyproject.toml uv.lock ./
+COPY src/ctx_handoff/__init__.py src/ctx_handoff/__init__.py
+COPY src/ctx_handoff/py.typed src/ctx_handoff/py.typed
+
+RUN uv sync --dev --frozen --no-install-project

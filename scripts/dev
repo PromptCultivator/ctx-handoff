@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+export PYTHONHASHSEED=0
+export PYTHONDONTWRITEBYTECODE=1
+
+print_usage() {
+  cat <<'EOF'
+Usage: ./scripts/dev [--docker] <command> [args...]
+       ./scripts/dev --help
+
+Options:
+  --docker    Execute inside the reproducible ctx-handoff-dev container.
+  -h, --help  Show this help message and exit.
+EOF
+}
+
+if [ "$#" -eq 0 ]; then
+  print_usage >&2
+  exit 2
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  print_usage
+  exit 0
+fi
+
+USE_DOCKER="${CTX_DEV_DOCKER:-0}"
+if [ "${1:-}" = "--docker" ]; then
+  USE_DOCKER=1
+  shift
+fi
+
+if [ "$#" -eq 0 ]; then
+  print_usage >&2
+  exit 2
+fi
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  print_usage
+  exit 0
+fi
+
+if [ "${CTX_IN_CONTAINER:-0}" = "1" ] || [ -f "/.dockerenv" ]; then
+  exec "$@"
+fi
+
+if [ "$USE_DOCKER" = "1" ]; then
+  IMAGE_NAME="ctx-handoff-dev:latest"
+  if [ "${CTX_DEV_REBUILD:-0}" = "1" ] || ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
+    docker build -f "$REPO_ROOT/Dockerfile.dev" -t "$IMAGE_NAME" "$REPO_ROOT"
+  fi
+  DOCKER_ENV_ARGS=(
+    -e CTX_IN_CONTAINER=1
+    -e PYTHONHASHSEED=0
+    -e PYTHONDONTWRITEBYTECODE=1
+    -e PYTHONPATH=/workspace/src:/workspace
+  )
+  if [ "${CTX_SPEC_EXAMPLES+x}" = "x" ]; then
+    DOCKER_ENV_ARGS+=(-e "CTX_SPEC_EXAMPLES=$CTX_SPEC_EXAMPLES")
+  fi
+  if [ "${CTX_CRASH_AT+x}" = "x" ]; then
+    DOCKER_ENV_ARGS+=(-e "CTX_CRASH_AT=$CTX_CRASH_AT")
+  fi
+  exec docker run --rm -i \
+    -v "$REPO_ROOT:/workspace" \
+    -w /workspace \
+    "${DOCKER_ENV_ARGS[@]}" \
+    "$IMAGE_NAME" "$@"
+fi
+
+cd "$REPO_ROOT"
+if command -v uv >/dev/null 2>&1; then
+  if [ ! -d "$REPO_ROOT/.venv" ]; then
+    uv sync --dev --quiet
+  fi
+  exec uv run --no-sync "$@"
+fi
+
+exec "$@"
