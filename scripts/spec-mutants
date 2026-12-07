@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# Anti-vacuity mutant runner: injects 10 targeted bugs into an isolated copy of src/
+# and asserts that 10/10 mutants fail spec/test_mvcc_state_machine.py.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ctx-mutants.XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+cp -R "$REPO_ROOT/src" "$TMP_DIR/src"
+
+apply_mutant() {
+  local name="$1"
+  python3 - "$TMP_DIR/src/ctx_handoff" "$name" <<'PY'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+mutant = sys.argv[2]
+
+def replace_once(rel_path: str, old: str, new: str) -> None:
+    p = root / rel_path
+    text = p.read_text(encoding="utf-8")
+    if old not in text:
+        raise SystemExit(f"Mutant {mutant}: pattern not found in {rel_path}")
+    updated = text.replace(old, new, 1)
+    if updated == text:
+        raise SystemExit(f"Mutant {mutant}: no-op replacement in {rel_path}")
+    p.write_text(updated, encoding="utf-8")
+
+if mutant == "01_skip_list_of_dict_pii":
+    replace_once(
+        "policy/redactor.py",
+        "out_list.append(self._redact_node(item, trie_node))",
+        "out_list.append(item)",
+    )
+elif mutant == "02_two_way_diff_instead_of_three_way":
+    replace_once(
+        "merger/three_way.py",
+        "                if wv is bv or (\n"
+        "                    wv is not MISSING\n"
+        "                    and bv is not MISSING\n"
+        "                    and eq_sub(wv, bv, worker_hashes, base_hashes, child_path)\n"
+        "                ):\n"
+        "                    continue",
+        "                if False:\n                    continue",
+    )
+elif mutant == "03_leak_worker_scratch_on_merge":
+    replace_once(
+        "policy/projector.py",
+        "        if ev.branch != branch:\n            continue",
+        "        if False and ev.branch != branch:\n            continue",
+    )
+elif mutant == "04_off_by_one_token_ceiling":
+    replace_once(
+        "compactor/token_counter.py",
+        "return exact <= max_tokens, exact",
+        "return exact < max_tokens, exact",
+    )
+elif mutant == "05_unsorted_parent_hashes":
+    replace_once(
+        "core/canonical.py",
+        '"parents": sorted(parents),',
+        '"parents": list(parents),',
+    )
+elif mutant == "06_non_atomic_ref_cas":
+    replace_once(
+        "store/memory.py",
+        "            if ref is None or ref.commit_id != expected_commit_id:\n                return False",
+        "            if ref is None:\n                return False",
+    )
+elif mutant == "07_allow_tampered_artifact_bytes":
+    replace_once(
+        "store/sqlite_wal.py",
+        "        if actual_sha != sha256_hex:\n"
+        "            raise ArtifactIntegrityError(\n"
+        '                f"Corrupted artifact {sha256_hex}: actual digest {actual_sha}",\n'
+        '                details={"expected": sha256_hex, "actual": actual_sha},\n'
+        "            )",
+        "        if False and actual_sha != sha256_hex:\n            raise ArtifactIntegrityError('disabled')",
+    )
+elif mutant == "08_skip_contract_required_check":
+    replace_once(
+        "merger/validator.py",
+        "    for err in sorted(validator.iter_errors(candidate), key=lambda e: list(e.path)):\n"
+        '        loc = "$." + ".".join(str(p) for p in err.path) if err.path else "$"\n'
+        '        errors.append(f"{loc}: {err.message}")',
+        "    _ = validator",
+    )
+elif mutant == "09_ignore_max_handoff_depth":
+    replace_once(
+        "broker.py",
+        "        if new_depth > eff_policy.max_handoff_depth:\n"
+        "            raise HandoffError(\n"
+        "                HandoffErrorCode.MAX_HANDOFF_DEPTH_EXCEEDED,",
+        "        if False and new_depth > eff_policy.max_handoff_depth:\n"
+        "            raise HandoffError(\n"
+        "                HandoffErrorCode.MAX_HANDOFF_DEPTH_EXCEEDED,",
+    )
+elif mutant == "10_unchecked_resolve_artifact_policy":
+    replace_once(
+        "broker.py",
+        "        check_artifact_access(record.pointer, policy)",
+        "        _ = policy",
+    )
+else:
+    raise SystemExit(f"Unknown mutant: {mutant}")
+PY
+}
+
+MUTANTS=(
+  "01_skip_list_of_dict_pii"
+  "02_two_way_diff_instead_of_three_way"
+  "03_leak_worker_scratch_on_merge"
+  "04_off_by_one_token_ceiling"
+  "05_unsorted_parent_hashes"
+  "06_non_atomic_ref_cas"
+  "07_allow_tampered_artifact_bytes"
+  "08_skip_contract_required_check"
+  "09_ignore_max_handoff_depth"
+  "10_unchecked_resolve_artifact_policy"
+)
+
+killed=0
+for mutant in "${MUTANTS[@]}"; do
+  rm -rf "$TMP_DIR/src"
+  cp -R "$REPO_ROOT/src" "$TMP_DIR/src"
+  apply_mutant "$mutant"
+
+  log_file="$TMP_DIR/$mutant.log"
+  if PYTHONPATH="$TMP_DIR/src" CTX_SPEC_EXAMPLES=50 \
+    "$REPO_ROOT/scripts/dev" pytest "$REPO_ROOT/spec/test_mvcc_state_machine.py" -x --tb=short \
+    >"$log_file" 2>&1; then
+    printf "[SURVIVED] %-38s (FAIL: invariant too weak!)\n" "$mutant" >&2
+    exit 1
+  fi
+  summary="$(grep -E "^FAILED " "$log_file" | head -n 1 || echo "failed")"
+  printf "[KILLED]   %-38s (%s)\n" "$mutant" "$summary"
+  killed=$((killed + 1))
+done
+
+printf "[PASS] %d/%d anti-vacuity mutants killed\n" "$killed" "${#MUTANTS[@]}"
